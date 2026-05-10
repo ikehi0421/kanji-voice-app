@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>音声式 漢字読み取り練習（小4まで・ふりがな付き）</title>
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --accent2: #16a34a;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --border: #e5e7eb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Yu Gothic", "Hiragino Sans", "Meiryo", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+  }
+  header.app {
+    padding: 18px 20px;
+    background: linear-gradient(135deg, #dbeafe, #ecfeff);
+    border-bottom: 1px solid var(--border);
+  }
+  header.app h1 {
+    margin: 0;
+    font-size: clamp(22px, 4vw, 34px);
+    letter-spacing: .02em;
+  }
+  header.app p {
+    margin: 6px 0 0;
+    color: var(--muted);
+  }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 18px;
+    display: grid;
+    grid-template-columns: 1.2fr .8fr;
+    gap: 18px;
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+  }
+  section, .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+  }
+  section { padding: 18px; }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 760px) {
+    .controls { grid-template-columns: 1fr 1fr; }
+  }
+  label {
+    display: block;
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+  select, input[type="text"], textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 16px;
+    background: #fff;
+    font-family: inherit;
+  }
+  button {
+    border: 0;
+    border-radius: 14px;
+    padding: 11px 14px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .08s ease, opacity .15s ease, box-shadow .15s ease;
+    font-family: inherit;
+  }
+  button:active { transform: scale(.98); }
+  button.primary { background: var(--accent); color: #fff; }
+  button.success { background: var(--accent2); color: #fff; }
+  button.ghost { background: #eef2ff; color: #1e3a8a; }
+  button.warn { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
+  button.danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+
+  .quiz {
+    padding: 22px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+  }
+  .meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #f3f4f6;
+    color: #374151;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .pill.streak { background: #fef3c7; color: #92400e; }
+  .pill.streak.hot { background: #fecaca; color: #991b1b; animation: jiggle .4s ease; }
+  @keyframes jiggle {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+  }
+
+  .kanji {
+    text-align: center;
+    font-size: clamp(82px, 18vw, 170px);
+    line-height: 1.05;
+    font-weight: 800;
+    margin: 12px 0 8px;
+    letter-spacing: .04em;
+    user-select: none;
+  }
+  .kanji.flash-correct { animation: flashOk .55s ease; }
+  .kanji.flash-wrong { animation: shake .4s ease; }
+  @keyframes flashOk {
+    0% { color: var(--text); transform: scale(1); }
+    40% { color: #16a34a; transform: scale(1.08); }
+    100% { color: var(--text); transform: scale(1); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+
+  .sentence {
+    padding: 14px 16px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 14px;
+    font-size: clamp(18px, 3vw, 26px);
+    text-align: center;
+  }
+  .sentence mark {
+    background: #fef3c7;
+    color: #92400e;
+    padding: 0 .15em;
+    border-radius: .25em;
+  }
+  .sentence ruby {
+    ruby-position: over;
+    white-space: nowrap;
+  }
+  .sentence rt {
+    font-size: .55em;
+    color: #475569;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .answerBox {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 10px;
+    align-items: end;
+    margin-top: 14px;
+  }
+  @media (max-width: 760px) {
+    .answerBox { grid-template-columns: 1fr; }
+  }
+
+  /* 大きな音声ボタン（連続モード時にさらに目立つ） */
+  .micBtn {
+    background: var(--accent);
+    color: #fff;
+    font-size: 18px;
+    padding: 14px 18px;
+  }
+  .micBtn.listening {
+    background: #ef4444;
+    animation: pulse 1.1s ease-in-out infinite;
+  }
+  .micBtn.cont-active {
+    background: #ef4444;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .55); }
+    70% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  }
+
+  /* 認識テキスト：途中結果は薄く、確定結果は濃く */
+  #heard {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 15px;
+    min-height: 1.4em;
+  }
+  #heard .interim { color: #94a3b8; font-style: italic; }
+  #heard .final { color: #1f2937; font-weight: 700; }
+
+  #result {
+    min-height: 44px;
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #f9fafb;
+    border: 1px solid var(--border);
+    font-size: 18px;
+    font-weight: 700;
+  }
+  #result.correct { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+  #result.wrong { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+
+  .row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 480px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+  .stat {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #f9fafb;
+  }
+  .stat .num {
+    display: block;
+    font-size: 26px;
+    font-weight: 800;
+  }
+  .small {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  details {
+    margin-top: 14px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 800;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 14px;
+  }
+  th, td {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 6px;
+    vertical-align: top;
+  }
+  th { text-align: left; background: #f8fafc; }
+  .log { max-height: 260px; overflow: auto; }
+
+  .notice {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    padding: 10px 12px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+  }
+  .notice.error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  .notice.ok    { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+  .notice strong { display: block; margin-bottom: 4px; font-size: 16px; }
+  .notice code, .notice pre {
+    background: rgba(0,0,0,.08);
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-family: ui-monospace, "Menlo", monospace;
+    font-size: 13px;
+  }
+  .notice pre {
+    display: block;
+    padding: 8px 10px;
+    margin: 6px 0 0;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  /* マイク状態（大きく見える） */
+  .mic-state {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #f1f5f9;
+    border: 1px solid var(--border);
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 12px;
+  }
+  .mic-state .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #94a3b8;
+    flex-shrink: 0;
+  }
+  .mic-state.listening { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  .mic-state.listening .dot { background: #ef4444; animation: blink 1s ease-in-out infinite; }
+  .mic-state.ready { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+  .mic-state.ready .dot { background: #16a34a; }
+  .mic-state.error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  .mic-state.error .dot { background: #ef4444; }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .35; }
+  }
+
+  /* チェックボックス・スイッチ */
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .switch input { transform: scale(1.25); margin: 0; }
+
+  /* お祝いトースト */
+  .toast {
+    position: fixed;
+    left: 50%;
+    top: 18%;
+    transform: translateX(-50%) translateY(-20px);
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #fff;
+    padding: 14px 22px;
+    border-radius: 999px;
+    font-size: 22px;
+    font-weight: 800;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease;
+    z-index: 50;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<header class="app">
+  <h1>音声式 漢字読み取り練習</h1>
+  <p>画面の漢字を見て、文例の中での読み方を声で答えます。連続モードを ON にすると、ボタンを押さなくても続けて答えられます。</p>
+</header>
+
+<main>
+  <section>
+    <div id="envNotice"></div>
+
+    <div class="notice">
+      文例の <mark style="background:#fef3c7;color:#92400e;padding:0 .15em;border-radius:.25em;">黄色い漢字</mark> が出題対象です。黄色い漢字には読みを出さず、それ以外の漢字にふりがなを表示します。
+    </div>
+
+    <div class="controls">
+      <div>
+        <label for="gradeSelect">出題範囲</label>
+        <select id="gradeSelect">
+          <option value="1">小1まで</option>
+          <option value="2">小2まで</option>
+          <option value="3">小3まで</option>
+          <option value="4" selected>小4まで</option>
+        </select>
+      </div>
+      <div>
+        <label for="modeSelect">出題モード</label>
+        <select id="modeSelect">
+          <option value="all" selected>すべて</option>
+          <option value="weak">間違えた問題を多め</option>
+          <option value="onlyWrong">間違えた問題だけ</option>
+        </select>
+      </div>
+      <div>
+        <label for="autoNext">正解後の動き</label>
+        <select id="autoNext">
+          <option value="auto" selected>自動で次へ</option>
+          <option value="manual">手動で次へ</option>
+        </select>
+      </div>
+      <div>
+        <label for="showHint">ヒント</label>
+        <select id="showHint">
+          <option value="no" selected>最初は非表示</option>
+          <option value="yes">常に表示</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="quiz">
+      <div class="meta">
+        <span class="pill" id="gradePill">小4</span>
+        <span class="pill" id="progressPill">0問目</span>
+        <span class="pill" id="weakPill">苦手 0問</span>
+        <span class="pill streak" id="streakPill">連続 0</span>
+        <label class="switch" style="margin-left:auto;">
+          <input type="checkbox" id="continuousToggle" />
+          <span>連続音声モード</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="soundToggle" checked />
+          <span>効果音</span>
+        </label>
+      </div>
+
+      <div class="mic-state" id="micState">
+        <span class="dot"></span>
+        <span id="micStateText">マイクの準備ができていません。「マイクをテストする」を押してみてください。</span>
+      </div>
+
+      <div class="kanji" id="kanji">漢</div>
+      <div class="sentence" id="sentence">文例がここに表示されます。</div>
+
+      <p class="small" id="hintLine" style="display:none;">ヒント：<span id="hint"></span></p>
+
+      <div class="answerBox">
+        <div>
+          <label for="typedAnswer">音声がうまく入らないときの入力欄（Enterで判定）</label>
+          <input id="typedAnswer" type="text" placeholder="ひらがなで入力 → Enter" autocomplete="off" inputmode="text" />
+        </div>
+        <button class="micBtn" id="micBtn">🎙 音声で答える</button>
+        <button class="success" id="checkBtn">入力で判定</button>
+      </div>
+
+      <div id="heard">認識結果：まだありません。</div>
+      <div id="result">「音声で答える」を押して、読み方を言ってください。</div>
+
+      <div class="row">
+        <button class="ghost" id="nextBtn">次の問題</button>
+        <button class="ghost" id="skipBtn">スキップ</button>
+        <button class="warn" id="hintBtn">ヒントを見る</button>
+        <button class="ghost" id="speakHintBtn">🔊 ヒントを聞く</button>
+        <button class="ghost" id="testMicBtn">🔧 マイクをテストする</button>
+        <button class="danger" id="resetBtn">成績をリセット</button>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <section>
+      <h2 style="margin-top:0;">成績</h2>
+      <div class="stats">
+        <div class="stat"><span class="num" id="totalStat">0</span><span class="small">回答数</span></div>
+        <div class="stat"><span class="num" id="correctStat">0</span><span class="small">正解</span></div>
+        <div class="stat"><span class="num" id="rateStat">0%</span><span class="small">正答率</span></div>
+        <div class="stat"><span class="num" id="bestStreakStat">0</span><span class="small">最高連続</span></div>
+      </div>
+
+      <details open>
+        <summary>苦手リスト</summary>
+        <div class="log">
+          <table>
+            <thead><tr><th>漢字</th><th>正解</th><th>文例</th><th>誤答回数</th></tr></thead>
+            <tbody id="weakTable"></tbody>
+          </table>
+        </div>
+      </details>
+
+      <details>
+        <summary>回答履歴</summary>
+        <div class="log">
+          <table>
+            <thead><tr><th>結果</th><th>問題</th><th>答え</th><th>認識/入力</th></tr></thead>
+            <tbody id="historyTable"></tbody>
+          </table>
+        </div>
+      </details>
+
+      <details>
+        <summary>問題データを追加する</summary>
+        <p class="small">
+          1行につき「学年,漢字,正解,文例,ヒント」の順で追加できます。例：<br>
+          <code>4,松,まつ,大きな松の木がある,木の名前です</code>
+        </p>
+        <textarea id="csvInput" rows="7" placeholder="4,松,まつ,大きな松の木がある,木の名前です"></textarea>
+        <div class="row">
+          <button class="ghost" id="addCsvBtn">追加</button>
+          <button class="ghost" id="downloadCsvBtn">現在の問題をCSV保存</button>
+        </div>
+        <p class="small">追加データはこのブラウザに保存されます。</p>
+      </details>
+    </section>
+  </aside>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   問題データ（小1〜小4）
+   ========================================================= */
+const BASE_QUESTIONS = [
+  // 小1
+  {g:1,k:"一",a:["ひと"],s:"一つのりんごを食べる。",h:"数字の1です。"},
+  {g:1,k:"二",a:["ふた"],s:"二つのえんぴつをならべる。",h:"数字の2です。"},
+  {g:1,k:"三",a:["さん"],s:"三人であそぶ。",h:"数字の3です。"},
+  {g:1,k:"山",a:["やま"],s:"大きな山に登る。",h:"高くもり上がった土地です。"},
+  {g:1,k:"川",a:["かわ"],s:"きれいな川で魚を見る。",h:"水が流れるところです。"},
+  {g:1,k:"火",a:["ひ"],s:"火を使うときは気をつける。",h:"あつく燃えるものです。"},
+  {g:1,k:"水",a:["みず"],s:"水をコップに入れる。",h:"飲むことができます。"},
+  {g:1,k:"木",a:["き"],s:"木の下で休む。",h:"森にもたくさんあります。"},
+  {g:1,k:"金",a:["かね"],s:"お金を大切にする。",h:"買い物に使います。"},
+  {g:1,k:"土",a:["つち"],s:"土に花のたねをまく。",h:"地面にあります。"},
+  {g:1,k:"日",a:["ひ"],s:"日がのぼる。",h:"太陽のこととして読むことがあります。"},
+  {g:1,k:"月",a:["つき"],s:"夜に月を見る。",h:"夜の空に見えます。"},
+  {g:1,k:"人",a:["ひと"],s:"やさしい人に会う。",h:"にんげんのことです。"},
+  {g:1,k:"子",a:["こ"],s:"子どもが元気に走る。",h:"小さい人を表すことがあります。"},
+  {g:1,k:"女",a:["おんな"],s:"女の子が本を読む。",h:"男の反対です。"},
+  {g:1,k:"男",a:["おとこ"],s:"男の子がボールを投げる。",h:"女の反対です。"},
+  {g:1,k:"口",a:["くち"],s:"口を大きく開ける。",h:"食べたり話したりするところです。"},
+  {g:1,k:"目",a:["め"],s:"目で文字を見る。",h:"見るための体の部分です。"},
+  {g:1,k:"耳",a:["みみ"],s:"耳で音を聞く。",h:"音を聞く体の部分です。"},
+  {g:1,k:"手",a:["て"],s:"手をきれいに洗う。",h:"物を持つ体の部分です。"},
+  {g:1,k:"足",a:["あし"],s:"足でボールをける。",h:"歩くときに使います。"},
+  {g:1,k:"犬",a:["いぬ"],s:"犬と公園を歩く。",h:"ワンワンと鳴きます。"},
+  {g:1,k:"空",a:["そら"],s:"青い空を見上げる。",h:"上に広がっています。"},
+  {g:1,k:"雨",a:["あめ"],s:"雨がふっている。",h:"空から水が落ちてきます。"},
+  {g:1,k:"花",a:["はな"],s:"赤い花がさいた。",h:"きれいに咲きます。"},
+  {g:1,k:"貝",a:["かい"],s:"海で貝をひろう。",h:"海辺で見つかることがあります。"},
+  {g:1,k:"音",a:["おと"],s:"大きな音が聞こえる。",h:"耳で聞きます。"},
+  {g:1,k:"学",a:["まな"],s:"漢字を学ぶ。",h:"勉強するという意味です。"},
+  {g:1,k:"気",a:["き"],s:"元気にあいさつする。",h:"気持ちやようすに使います。"},
+  {g:1,k:"休",a:["やす"],s:"体を休める。",h:"動きを止めてゆっくりします。"},
+  {g:1,k:"玉",a:["たま"],s:"白い玉をころがす。",h:"丸いものです。"},
+  {g:1,k:"車",a:["くるま"],s:"車に気をつけて歩く。",h:"道を走る乗り物です。"},
+  {g:1,k:"森",a:["もり"],s:"森の中を歩く。",h:"木がたくさんある場所です。"},
+
+  // 小2
+  {g:2,k:"春",a:["はる"],s:"春になると花がさく。",h:"冬の次の季節です。"},
+  {g:2,k:"夏",a:["なつ"],s:"夏は海で泳ぐ。",h:"暑い季節です。"},
+  {g:2,k:"秋",a:["あき"],s:"秋に赤い葉を見る。",h:"夏の次の季節です。"},
+  {g:2,k:"冬",a:["ふゆ"],s:"冬に雪がふる。",h:"寒い季節です。"},
+  {g:2,k:"朝",a:["あさ"],s:"朝に顔を洗う。",h:"一日のはじめです。"},
+  {g:2,k:"昼",a:["ひる"],s:"昼に給食を食べる。",h:"朝と夜の間です。"},
+  {g:2,k:"夜",a:["よる"],s:"夜に星を見る。",h:"暗くなる時間です。"},
+  {g:2,k:"海",a:["うみ"],s:"海で泳ぐ。",h:"大きな水の広がりです。"},
+  {g:2,k:"風",a:["かぜ"],s:"風が強くふく。",h:"空気の流れです。"},
+  {g:2,k:"雲",a:["くも"],s:"白い雲がうかぶ。",h:"空に見えます。"},
+  {g:2,k:"雪",a:["ゆき"],s:"雪が白くつもる。",h:"冬に空からふります。"},
+  {g:2,k:"魚",a:["さかな"],s:"魚が川を泳ぐ。",h:"水の中でくらします。"},
+  {g:2,k:"鳥",a:["とり"],s:"鳥が空を飛ぶ。",h:"羽があります。"},
+  {g:2,k:"馬",a:["うま"],s:"馬が草原を走る。",h:"人を乗せることがあります。"},
+  {g:2,k:"牛",a:["うし"],s:"牛が草を食べる。",h:"牛乳と関係があります。"},
+  {g:2,k:"家",a:["いえ"],s:"家に帰る。",h:"住むところです。"},
+  {g:2,k:"外",a:["そと"],s:"外で遊ぶ。",h:"家の中ではありません。"},
+  {g:2,k:"内",a:["うち"],s:"内に入る。",h:"外の反対です。"},
+  {g:2,k:"遠",a:["とお"],s:"遠い町へ行く。",h:"近いの反対です。"},
+  {g:2,k:"近",a:["ちか"],s:"近い店で買う。",h:"遠いの反対です。"},
+  {g:2,k:"高",a:["たか"],s:"高い山を見る。",h:"低いの反対です。"},
+  {g:2,k:"長",a:["なが"],s:"長い道を歩く。",h:"短いの反対です。"},
+  {g:2,k:"強",a:["つよ"],s:"強い風がふく。",h:"弱いの反対です。"},
+  {g:2,k:"弱",a:["よわ"],s:"弱い雨がふる。",h:"強いの反対です。"},
+  {g:2,k:"新",a:["あたら"],s:"新しいくつをはく。",h:"古いの反対です。"},
+  {g:2,k:"古",a:["ふる"],s:"古い本を読む。",h:"新しいの反対です。"},
+  {g:2,k:"多",a:["おお"],s:"人が多い。",h:"少ないの反対です。"},
+  {g:2,k:"少",a:["すく"],s:"水が少ない。",h:"多いの反対です。"},
+  {g:2,k:"光",a:["ひかり"],s:"朝の光が入る。",h:"明るく見えるものです。"},
+  {g:2,k:"声",a:["こえ"],s:"大きな声で読む。",h:"話すと出ます。"},
+  {g:2,k:"色",a:["いろ"],s:"好きな色をえらぶ。",h:"赤、青、黄色などです。"},
+  {g:2,k:"谷",a:["たに"],s:"深い谷をのぞく。",h:"山と山の間です。"},
+  {g:2,k:"寺",a:["てら"],s:"古い寺を見学する。",h:"仏様をまつる場所です。"},
+  {g:2,k:"道",a:["みち"],s:"学校までの道を歩く。",h:"歩いたり走ったりするところです。"},
+  {g:2,k:"船",a:["ふね"],s:"船で島へ行く。",h:"水の上を進む乗り物です。"},
+
+  // 小3
+  {g:3,k:"悪",a:["わる"],s:"悪いことはしない。",h:"よくないことです。"},
+  {g:3,k:"安",a:["やす"],s:"安いねだんで買う。",h:"高いの反対です。"},
+  {g:3,k:"暗",a:["くら"],s:"暗い道を歩く。",h:"明るいの反対です。"},
+  {g:3,k:"医",a:["い"],s:"医者にみてもらう。",h:"病気をみる人に関係します。"},
+  {g:3,k:"意",a:["い"],s:"自分の意見を言う。",h:"考えや気持ちを表します。"},
+  {g:3,k:"育",a:["そだ"],s:"花を育てる。",h:"大きくなるように世話します。"},
+  {g:3,k:"飲",a:["の"],s:"水を飲む。",h:"口から入れます。"},
+  {g:3,k:"運",a:["はこ"],s:"荷物を運ぶ。",h:"別の場所へ動かします。"},
+  {g:3,k:"泳",a:["およ"],s:"プールで泳ぐ。",h:"水の中を進みます。"},
+  {g:3,k:"駅",a:["えき"],s:"駅で電車を待つ。",h:"電車に乗る場所です。"},
+  {g:3,k:"横",a:["よこ"],s:"机の横に立つ。",h:"前ではなく、となりの方向です。"},
+  {g:3,k:"屋",a:["や"],s:"本屋で本を買う。",h:"お店を表すことがあります。"},
+  {g:3,k:"温",a:["あたた"],s:"温かいお茶を飲む。",h:"冷たいの反対に近い意味です。"},
+  {g:3,k:"化",a:["か"],s:"化石を見つける。",h:"読みは音読みです。"},
+  {g:3,k:"荷",a:["に"],s:"重い荷物を持つ。",h:"運ぶ物です。"},
+  {g:3,k:"界",a:["かい"],s:"世界の国を調べる。",h:"広い範囲を表します。"},
+  {g:3,k:"開",a:["ひら"],s:"ドアを開く。",h:"しめてあるものをあけます。"},
+  {g:3,k:"階",a:["かい"],s:"二階に上がる。",h:"建物の上や下の段です。"},
+  {g:3,k:"寒",a:["さむ"],s:"寒い朝に手をこする。",h:"暑いの反対です。"},
+  {g:3,k:"感",a:["かん"],s:"感想を書く。",h:"心に思ったことです。"},
+  {g:3,k:"漢",a:["かん"],s:"漢字を練習する。",h:"漢字の最初の字です。"},
+  {g:3,k:"館",a:["かん"],s:"図書館で本を読む。",h:"建物の名前に使います。"},
+  {g:3,k:"岸",a:["きし"],s:"川の岸に立つ。",h:"水辺の陸地です。"},
+  {g:3,k:"起",a:["お"],s:"朝早く起きる。",h:"ねている状態から動きます。"},
+  {g:3,k:"期",a:["き"],s:"一学期が始まる。",h:"期間を表します。"},
+  {g:3,k:"客",a:["きゃく"],s:"お客さんをむかえる。",h:"来た人のことです。"},
+  {g:3,k:"急",a:["きゅう"],s:"急に雨がふる。",h:"とつぜんという意味です。"},
+  {g:3,k:"級",a:["きゅう"],s:"三年一組の級友と話す。",h:"組や段階に関係します。"},
+  {g:3,k:"球",a:["たま"],s:"白い球を投げる。",h:"丸い形です。"},
+  {g:3,k:"去",a:["さ"],s:"去年の写真を見る。",h:"過ぎた時間に関係します。"},
+  {g:3,k:"橋",a:["はし"],s:"橋をわたる。",h:"川などの上にかかります。"},
+  {g:3,k:"業",a:["ぎょう"],s:"授業で発表する。",h:"学校の学習時間に使います。"},
+  {g:3,k:"曲",a:["ま"],s:"道が曲がる。",h:"まっすぐではありません。"},
+  {g:3,k:"銀",a:["ぎん"],s:"銀色のメダルをもらう。",h:"金の次の色としても使います。"},
+  {g:3,k:"苦",a:["くる"],s:"苦しいときは先生に言う。",h:"つらいという意味です。"},
+  {g:3,k:"具",a:["ぐ"],s:"道具を大切に使う。",h:"物の名前に使います。"},
+  {g:3,k:"君",a:["きみ"],s:"君の考えを聞かせて。",h:"相手を指すことばです。"},
+  {g:3,k:"軽",a:["かる"],s:"軽い荷物を持つ。",h:"重いの反対です。"},
+  {g:3,k:"血",a:["ち"],s:"ひざから血が出た。",h:"体の中を流れています。"},
+  {g:3,k:"決",a:["き"],s:"行き先を決める。",h:"どれにするか選びます。"},
+  {g:3,k:"湖",a:["みずうみ"],s:"大きな湖を見る。",h:"水がたまった場所です。"},
+  {g:3,k:"幸",a:["しあわ"],s:"幸せな気持ちになる。",h:"うれしい気持ちです。"},
+  {g:3,k:"港",a:["みなと"],s:"港に船がつく。",h:"船が出入りする場所です。"},
+  {g:3,k:"根",a:["ね"],s:"木の根が土の中にある。",h:"植物の下の部分です。"},
+  {g:3,k:"祭",a:["まつ"],s:"夏祭りに行く。",h:"地域の行事です。"},
+
+  // 小4
+  {g:4,k:"愛",a:["あい"],s:"愛犬と散歩する。",h:"大切に思う気持ちです。"},
+  {g:4,k:"案",a:["あん"],s:"新しい案を出す。",h:"考えや計画のことです。"},
+  {g:4,k:"以",a:["い"],s:"以上のことをまとめる。",h:"音読みで読みます。"},
+  {g:4,k:"衣",a:["ころも"],s:"白い衣を着る。",h:"着るものに関係します。"},
+  {g:4,k:"位",a:["くらい"],s:"一の位をたしかめる。",h:"数の場所を表します。"},
+  {g:4,k:"印",a:["しるし"],s:"大切な所に印をつける。",h:"目じるしです。"},
+  {g:4,k:"英",a:["えい"],s:"英語の歌を歌う。",h:"外国語の名前に使います。"},
+  {g:4,k:"栄",a:["さか"],s:"町が栄える。",h:"にぎやかに発展する意味です。"},
+  {g:4,k:"塩",a:["しお"],s:"塩を少し入れる。",h:"料理に使います。"},
+  {g:4,k:"億",a:["おく"],s:"一億円の予算を考える。",h:"大きな数の単位です。"},
+  {g:4,k:"加",a:["くわ"],s:"水を加える。",h:"何かを足します。"},
+  {g:4,k:"果",a:["は"],s:"役目を果たす。",h:"やりとげる意味です。"},
+  {g:4,k:"貨",a:["か"],s:"貨物列車を見る。",h:"物やお金に関係します。"},
+  {g:4,k:"課",a:["か"],s:"課題をノートに書く。",h:"学習で出されるものに使います。"},
+  {g:4,k:"芽",a:["め"],s:"土から芽が出る。",h:"植物の小さな始まりです。"},
+  {g:4,k:"改",a:["あらた"],s:"まちがいを改める。",h:"直すという意味です。"},
+  {g:4,k:"械",a:["かい"],s:"機械を正しく使う。",h:"機械の二つ目の字です。"},
+  {g:4,k:"害",a:["がい"],s:"台風の害を調べる。",h:"よくない影響です。"},
+  {g:4,k:"街",a:["まち"],s:"にぎやかな街を歩く。",h:"人や店が多い場所です。"},
+  {g:4,k:"各",a:["かく"],s:"各自で準備する。",h:"それぞれという意味です。"},
+  {g:4,k:"覚",a:["おぼ"],s:"新しい漢字を覚える。",h:"記憶することです。"},
+  {g:4,k:"完",a:["かん"],s:"宿題を完了する。",h:"すっかり終わる意味です。"},
+  {g:4,k:"官",a:["かん"],s:"警察官に道を聞く。",h:"仕事の名前に使います。"},
+  {g:4,k:"管",a:["かん"],s:"水道管を修理する。",h:"くだのことです。"},
+  {g:4,k:"関",a:["かん"],s:"関係を考える。",h:"つながりを表します。"},
+  {g:4,k:"観",a:["かん"],s:"観察したことを書く。",h:"よく見ることに関係します。"},
+  {g:4,k:"願",a:["ねが"],s:"願いごとを書く。",h:"そうなってほしいと思うことです。"},
+  {g:4,k:"希",a:["き"],s:"希望を持つ。",h:"のぞみという意味です。"},
+  {g:4,k:"季",a:["き"],s:"季節の変化を感じる。",h:"春夏秋冬に関係します。"},
+  {g:4,k:"旗",a:["はた"],s:"赤い旗を立てる。",h:"風でひらひらします。"},
+  {g:4,k:"器",a:["うつわ"],s:"大きな器に入れる。",h:"食べ物などを入れる物です。"},
+  {g:4,k:"機",a:["き"],s:"機械を動かす。",h:"機械の最初の字です。"},
+  {g:4,k:"議",a:["ぎ"],s:"会議で話し合う。",h:"話し合うことに関係します。"},
+  {g:4,k:"求",a:["もと"],s:"答えを求める。",h:"さがしたりほしがったりします。"},
+  {g:4,k:"泣",a:["な"],s:"ころんで泣く。",h:"涙が出ます。"},
+  {g:4,k:"給",a:["きゅう"],s:"給食を食べる。",h:"学校の昼ごはんに使います。"},
+  {g:4,k:"挙",a:["あ"],s:"手を挙げる。",h:"上にあげます。"},
+  {g:4,k:"漁",a:["ぎょ"],s:"漁業について学ぶ。",h:"魚をとる仕事です。"},
+  {g:4,k:"共",a:["とも"],s:"友だちと共に学ぶ。",h:"いっしょにという意味です。"},
+  {g:4,k:"協",a:["きょう"],s:"協力して片づける。",h:"力を合わせます。"},
+  {g:4,k:"鏡",a:["かがみ"],s:"鏡で顔を見る。",h:"自分の姿がうつります。"},
+  {g:4,k:"競",a:["きそ"],s:"友だちと速さを競う。",h:"勝ち負けを比べます。"},
+  {g:4,k:"極",a:["きょく"],s:"北極について調べる。",h:"地球の端の方に関係します。"},
+  {g:4,k:"訓",a:["くん"],s:"訓読みをたしかめる。",h:"漢字の読み方の一つです。"},
+  {g:4,k:"軍",a:["ぐん"],s:"軍手をはめる。",h:"手にはめる道具の名前にも使います。"},
+  {g:4,k:"群",a:["む"],s:"鳥の群れを見る。",h:"たくさん集まったものです。"},
+  {g:4,k:"景",a:["けい"],s:"景色をながめる。",h:"見えるようすです。"},
+  {g:4,k:"欠",a:["か"],s:"皿が欠ける。",h:"一部がなくなります。"},
+  {g:4,k:"結",a:["むす"],s:"ひもを結ぶ。",h:"しばってつなげます。"},
+  {g:4,k:"建",a:["た"],s:"家を建てる。",h:"建物を作ります。"},
+  {g:4,k:"健",a:["けん"],s:"健康に気をつける。",h:"体の調子に関係します。"},
+  {g:4,k:"験",a:["けん"],s:"実験の結果を書く。",h:"ためすことに関係します。"},
+  {g:4,k:"固",a:["かた"],s:"固い石をひろう。",h:"やわらかいの反対です。"},
+  {g:4,k:"好",a:["す"],s:"本を読むのが好きだ。",h:"きらいの反対です。"},
+  {g:4,k:"最",a:["もっと"],s:"最も大切な点を考える。",h:"一番という意味です。"},
+  {g:4,k:"昨",a:["さく"],s:"昨年の写真を見る。",h:"前の年に関係します。"},
+  {g:4,k:"札",a:["さつ"],s:"名札をつける。",h:"名前を書くものです。"},
+  {g:4,k:"察",a:["さつ"],s:"観察したことを話す。",h:"よく見て考えます。"},
+  {g:4,k:"産",a:["さん"],s:"産地を調べる。",h:"作られた場所に関係します。"},
+  {g:4,k:"散",a:["ち"],s:"花びらが散る。",h:"ばらばらになります。"},
+  {g:4,k:"残",a:["のこ"],s:"ごはんを残さず食べる。",h:"あとに残ります。"},
+  {g:4,k:"試",a:["ため"],s:"新しい方法を試す。",h:"やってみます。"},
+  {g:4,k:"借",a:["か"],s:"図書館で本を借りる。",h:"あとで返します。"},
+  {g:4,k:"種",a:["たね"],s:"花の種をまく。",h:"植物のもとです。"},
+  {g:4,k:"祝",a:["いわ"],s:"誕生日を祝う。",h:"おめでとうと言います。"},
+  {g:4,k:"松",a:["まつ"],s:"大きな松の木を見る。",h:"木の名前です。"},
+  {g:4,k:"笑",a:["わら"],s:"友だちと笑う。",h:"うれしいときの表情です。"},
+  {g:4,k:"焼",a:["や"],s:"パンを焼く。",h:"火であたためます。"},
+  {g:4,k:"照",a:["て"],s:"太陽が照る。",h:"光が当たります。"},
+  {g:4,k:"城",a:["しろ"],s:"古い城を見学する。",h:"昔の建物です。"},
+  {g:4,k:"信",a:["しん"],s:"友だちを信じる。",h:"本当だと思うことです。"},
+  {g:4,k:"成",a:["な"],s:"目標を成しとげる。",h:"できあがる意味です。"},
+  {g:4,k:"清",a:["きよ"],s:"清い水が流れる。",h:"きれいという意味です。"},
+  {g:4,k:"静",a:["しず"],s:"静かな教室で読む。",h:"音が少ないようすです。"},
+  {g:4,k:"席",a:["せき"],s:"自分の席にすわる。",h:"すわる場所です。"},
+  {g:4,k:"積",a:["つ"],s:"箱を積む。",h:"上に重ねます。"},
+  {g:4,k:"折",a:["お"],s:"紙を半分に折る。",h:"曲げて重ねます。"},
+  {g:4,k:"説",a:["せつ"],s:"説明を聞く。",h:"わかるように話します。"},
+  {g:4,k:"浅",a:["あさ"],s:"浅い川で遊ぶ。",h:"深いの反対です。"},
+  {g:4,k:"選",a:["えら"],s:"好きな本を選ぶ。",h:"いくつかから決めます。"},
+  {g:4,k:"巣",a:["す"],s:"鳥の巣を見つける。",h:"動物のすみかです。"},
+  {g:4,k:"側",a:["がわ"],s:"道の右側を歩く。",h:"左右の場所を表します。"},
+  {g:4,k:"続",a:["つづ"],s:"練習を続ける。",h:"やめずに行います。"},
+  {g:4,k:"孫",a:["まご"],s:"祖母が孫に手紙を書く。",h:"子どもの子どもです。"},
+  {g:4,k:"働",a:["はたら"],s:"父が会社で働く。",h:"仕事をすることです。"},
+  {g:4,k:"熱",a:["あつ"],s:"熱いお茶を飲む。",h:"温度が高いことです。"},
+  {g:4,k:"飛",a:["と"],s:"鳥が空を飛ぶ。",h:"空中を進みます。"},
+  {g:4,k:"必",a:["かなら"],s:"必ず持ち物を確認する。",h:"絶対にという意味です。"},
+  {g:4,k:"別",a:["わか"],s:"友だちと別れる。",h:"はなれることです。"},
+  {g:4,k:"変",a:["か"],s:"色が変わる。",h:"ちがうようすになります。"},
+  {g:4,k:"包",a:["つつ"],s:"プレゼントを包む。",h:"紙などでくるみます。"},
+  {g:4,k:"望",a:["のぞ"],s:"遠くの山を望む。",h:"遠くを見る、願う意味です。"},
+  {g:4,k:"満",a:["み"],s:"水でコップを満たす。",h:"いっぱいにします。"},
+  {g:4,k:"無",a:["な"],s:"忘れ物が無い。",h:"あるの反対です。"},
+  {g:4,k:"勇",a:["いさ"],s:"勇ましく進む。",h:"こわがらずに進む様子です。"},
+  {g:4,k:"養",a:["やしな"],s:"体を養う。",h:"大切に育てます。"},
+  {g:4,k:"浴",a:["あ"],s:"朝日を浴びる。",h:"光や水を体に受けます。"},
+  {g:4,k:"良",a:["よ"],s:"良い考えを出す。",h:"悪いの反対です。"},
+  {g:4,k:"輪",a:["わ"],s:"大きな輪を作る。",h:"丸くつながった形です。"},
+  {g:4,k:"冷",a:["つめ"],s:"冷たい水を飲む。",h:"熱いの反対です。"},
+  {g:4,k:"連",a:["つ"],s:"手を連ねて歩く。",h:"つながる意味です。"},
+  {g:4,k:"録",a:["ろく"],s:"記録をノートに残す。",h:"書き残すことに関係します。"}
+];
+
+/* 文中の漢字に付けるふりがな（1文字単位）*/
+const CHAR_RUBY = {"一": "いち", "三": "さん", "上": "うえ", "下": "した", "世": "せ", "中": "なか", "了": "りょう", "予": "よ", "二": "に", "人": "ひと", "休": "やす", "会": "かい", "体": "からだ", "作": "つく", "使": "つか", "係": "かかり", "修": "しゅう", "備": "び", "元": "げん", "先": "さき", "入": "はい", "公": "こう", "円": "えん", "写": "しゃ", "出": "で", "分": "ぶん", "切": "せつ", "列": "れつ", "力": "ちから", "動": "うご", "化": "か", "北": "ほく", "半": "はん", "原": "はら", "友": "とも", "古": "ふる", "台": "だい", "右": "みぎ", "合": "あ", "名": "な", "図": "ず", "国": "くに", "園": "えん", "土": "つち", "地": "ち", "変": "か", "夏": "なつ", "夜": "よる", "大": "おお", "太": "たい", "好": "す", "始": "はじ", "子": "こ", "字": "じ", "学": "がく", "実": "じっ", "室": "しつ", "家": "いえ", "宿": "しゅく", "察": "さつ", "少": "すく", "山": "やま", "島": "しま", "川": "かわ", "帰": "かえ", "年": "ねん", "店": "みせ", "康": "こう", "強": "つよ", "役": "やく", "待": "ま", "忘": "わす", "想": "そう", "感": "かん", "所": "ところ", "手": "て", "投": "な", "持": "も", "授": "じゅ", "教": "きょう", "散": "ち", "文": "ぶん", "新": "あたら", "方": "かた", "日": "ひ", "早": "はや", "明": "あか", "星": "ほし", "書": "か", "望": "のぞ", "朝": "あさ", "木": "き", "本": "ほん", "机": "つくえ", "果": "は", "校": "こう", "械": "かい", "業": "ぎょう", "標": "ひょう", "機": "き", "歌": "うた", "正": "ただ", "歩": "ある", "残": "のこ", "母": "はは", "気": "き", "水": "みず", "法": "ほう", "泳": "およ", "洗": "あら", "流": "なが", "海": "うみ", "深": "ふか", "準": "じゅん", "漢": "かん", "点": "てん", "父": "ちち", "片": "かた", "物": "もの", "犬": "いぬ", "理": "り", "生": "せい", "町": "まち", "発": "はっ", "登": "のぼ", "白": "しろ", "皿": "さら", "目": "め", "真": "ま", "着": "き", "石": "いし", "確": "たし", "社": "しゃ", "祖": "そ", "空": "そら", "立": "た", "答": "こた", "算": "さん", "箱": "はこ", "節": "せつ", "紙": "かみ", "組": "くみ", "結": "むす", "給": "きゅう", "練": "れん", "習": "しゅう", "考": "かんが", "者": "しゃ", "聞": "き", "自": "じ", "船": "ふね", "色": "いろ", "花": "はな", "茶": "ちゃ", "草": "くさ", "荷": "に", "葉": "は", "行": "い", "表": "ひょう", "見": "み", "観": "かん", "言": "い", "記": "き", "話": "はな", "認": "みと", "誕": "たん", "語": "ご", "読": "よ", "調": "しら", "警": "けい", "買": "か", "赤": "あか", "走": "はし", "車": "くるま", "速": "はや", "進": "すす", "遊": "あそ", "道": "みち", "遠": "とお", "重": "おも", "開": "あ", "陽": "よう", "雨": "あめ", "雪": "ゆき", "電": "でん", "青": "あお", "音": "おと", "題": "だい", "顔": "かお", "風": "かぜ", "飛": "と", "食": "た", "男": "おとこ", "女": "おんな", "口": "くち", "耳": "みみ", "足": "あし", "金": "かね", "月": "つき", "火": "ひ", "貝": "かい", "玉": "たま", "森": "もり", "春": "はる", "昼": "ひる", "雲": "くも", "鳥": "とり", "馬": "うま", "牛": "うし", "外": "そと", "内": "うち", "近": "ちか", "高": "たか", "長": "なが", "弱": "よわ", "光": "ひかり", "声": "こえ", "谷": "たに", "寺": "てら", "屋": "や", "温": "あたた", "界": "かい", "階": "かい", "寒": "さむ", "館": "かん", "岸": "きし", "起": "お", "期": "き", "客": "きゃく", "急": "きゅう", "級": "きゅう", "球": "たま", "去": "さ", "橋": "はし", "曲": "ま", "銀": "ぎん", "苦": "くる", "具": "ぐ", "君": "きみ", "軽": "かる", "血": "ち", "決": "き", "湖": "みずうみ", "幸": "しあわ", "港": "みなと", "根": "ね", "祭": "まつ", "愛": "あい", "案": "あん", "以": "い", "衣": "ころも", "位": "くらい", "印": "しるし", "英": "えい", "栄": "さか", "塩": "しお", "億": "おく", "加": "くわ", "貨": "か", "課": "か", "芽": "め", "改": "あらた", "害": "がい", "街": "まち", "各": "かく", "覚": "おぼ", "完": "かん", "官": "かん", "管": "かん", "関": "かん", "願": "ねが", "希": "き", "季": "き", "旗": "はた", "器": "うつわ", "議": "ぎ", "求": "もと", "泣": "な", "挙": "あ", "漁": "ぎょ", "共": "とも", "協": "きょう", "鏡": "かがみ", "競": "きそ", "極": "きょく", "訓": "くん", "軍": "ぐん", "群": "む", "景": "けい", "欠": "か", "建": "た", "健": "けん", "験": "けん", "固": "かた", "最": "もっと", "昨": "さく", "札": "さつ", "産": "さん", "試": "ため", "借": "か", "種": "たね", "祝": "いわ", "松": "まつ", "笑": "わら", "焼": "や", "照": "て", "城": "しろ", "信": "しん", "成": "な", "清": "きよ", "静": "しず", "席": "せき", "積": "つ", "折": "お", "説": "せつ", "浅": "あさ", "選": "えら", "巣": "す", "側": "がわ", "続": "つづ", "孫": "まご", "働": "はたら", "熱": "あつ", "必": "かなら", "別": "わか", "包": "つつ", "満": "み", "無": "な", "勇": "いさ", "養": "やしな", "浴": "あ", "良": "よ", "輪": "わ", "冷": "つめ", "連": "つ", "録": "ろく"};
+
+/* 熟語単位のふりがな（複数文字）*/
+const WORD_RUBY = [{"w": "一つ", "p": [["一", "ひと"], "つ"]}, {"w": "二つ", "p": [["二", "ふた"], "つ"]}, {"w": "三人", "p": [["三", "さん"], ["人", "にん"]]}, {"w": "大きな", "p": [["大", "おお"], "きな"]}, {"w": "登る", "p": [["登", "のぼ"], "る"]}, {"w": "流れる", "p": [["流", "なが"], "れる"]}, {"w": "食べる", "p": [["食", "た"], "べる"]}, {"w": "お金", "p": ["お", ["金", "かね"]]}, {"w": "大切", "p": [["大", "たい"], ["切", "せつ"]]}, {"w": "女の子", "p": [["女", "おんな"], "の", ["子", "こ"]]}, {"w": "男の子", "p": [["男", "おとこ"], "の", ["子", "こ"]]}, {"w": "子ども", "p": [["子", "こ"], "ども"]}, {"w": "開ける", "p": [["開", "あ"], "ける"]}, {"w": "元気", "p": [["元", "げん"], ["気", "き"]]}, {"w": "気をつける", "p": [["気", "き"], "をつける"]}, {"w": "見上げる", "p": [["見", "み"], ["上", "あ"], "げる"]}, {"w": "給食", "p": [["給", "きゅう"], ["食", "しょく"]]}, {"w": "草原", "p": [["草", "そう"], ["原", "げん"]]}, {"w": "遠い", "p": [["遠", "とお"], "い"]}, {"w": "近い", "p": [["近", "ちか"], "い"]}, {"w": "高い", "p": [["高", "たか"], "い"]}, {"w": "長い", "p": [["長", "なが"], "い"]}, {"w": "強い", "p": [["強", "つよ"], "い"]}, {"w": "弱い", "p": [["弱", "よわ"], "い"]}, {"w": "新しい", "p": [["新", "あたら"], "しい"]}, {"w": "古い", "p": [["古", "ふる"], "い"]}, {"w": "少ない", "p": [["少", "すく"], "ない"]}, {"w": "聞こえる", "p": [["聞", "き"], "こえる"]}, {"w": "道具", "p": [["道", "どう"], ["具", "ぐ"]]}, {"w": "図書館", "p": [["図", "と"], ["書", "しょ"], ["館", "かん"]]}, {"w": "本屋", "p": [["本", "ほん"], ["屋", "や"]]}, {"w": "学校", "p": [["学", "がっ"], ["校", "こう"]]}, {"w": "歩く", "p": [["歩", "ある"], "く"]}, {"w": "準備", "p": [["準", "じゅん"], ["備", "び"]]}, {"w": "先生", "p": [["先", "せん"], ["生", "せい"]]}, {"w": "一学期", "p": [["一", "いち"], ["学", "がっ"], ["期", "き"]]}, {"w": "二階", "p": [["二", "に"], ["階", "かい"]]}, {"w": "以上", "p": [["以", "い"], ["上", "じょう"]]}, {"w": "去年", "p": [["去", "きょ"], ["年", "ねん"]]}, {"w": "授業", "p": [["授", "じゅ"], ["業", "ぎょう"]]}, {"w": "発表", "p": [["発", "はっ"], ["表", "ぴょう"]]}, {"w": "三年", "p": [["三", "さん"], ["年", "ねん"]]}, {"w": "一組", "p": [["一", "いち"], ["組", "くみ"]]}, {"w": "級友", "p": [["級", "きゅう"], ["友", "ゆう"]]}, {"w": "話す", "p": [["話", "はな"], "す"]}, {"w": "行き先", "p": [["行", "い"], "き", ["先", "さき"]]}, {"w": "決める", "p": [["決", "き"], "める"]}, {"w": "見学", "p": [["見", "けん"], ["学", "がく"]]}, {"w": "機械", "p": [["機", "き"], ["械", "かい"]]}, {"w": "正しく", "p": [["正", "ただ"], "しく"]}, {"w": "使う", "p": [["使", "つか"], "う"]}, {"w": "木の根", "p": [["木", "き"], "の", ["根", "ね"]]}, {"w": "土の中", "p": [["土", "つち"], "の", ["中", "なか"]]}, {"w": "夏祭り", "p": [["夏", "なつ"], ["祭", "まつ"], "り"]}, {"w": "英語", "p": [["英", "えい"], ["語", "ご"]]}, {"w": "栄える", "p": [["栄", "さか"], "える"]}, {"w": "一億円", "p": [["一", "いち"], ["億", "おく"], ["円", "えん"]]}, {"w": "予算", "p": [["予", "よ"], ["算", "さん"]]}, {"w": "考える", "p": [["考", "かんが"], "える"]}, {"w": "水道管", "p": [["水", "すい"], ["道", "どう"], ["管", "かん"]]}, {"w": "修理", "p": [["修", "しゅう"], ["理", "り"]]}, {"w": "友だち", "p": [["友", "とも"], "だち"]}, {"w": "共に", "p": [["共", "とも"], "に"]}, {"w": "協力", "p": [["協", "きょう"], ["力", "りょく"]]}, {"w": "挙げる", "p": [["挙", "あ"], "げる"]}, {"w": "群れ", "p": [["群", "む"], "れ"]}, {"w": "欠ける", "p": [["欠", "か"], "ける"]}, {"w": "建てる", "p": [["建", "た"], "てる"]}, {"w": "健康", "p": [["健", "けん"], ["康", "こう"]]}, {"w": "実験", "p": [["実", "じっ"], ["験", "けん"]]}, {"w": "固い", "p": [["固", "かた"], "い"]}, {"w": "好き", "p": [["好", "す"], "き"]}, {"w": "最も", "p": [["最", "もっと"], "も"]}, {"w": "昨年", "p": [["昨", "さく"], ["年", "ねん"]]}, {"w": "名札", "p": [["名", "な"], ["札", "ふだ"]]}, {"w": "観察", "p": [["観", "かん"], ["察", "さつ"]]}, {"w": "産地", "p": [["産", "さん"], ["地", "ち"]]}, {"w": "花びら", "p": [["花", "はな"], "びら"]}, {"w": "残さず", "p": [["残", "のこ"], "さず"]}, {"w": "誕生日", "p": [["誕", "たん"], ["生", "じょう"], ["日", "び"]]}, {"w": "松の木", "p": [["松", "まつ"], "の", ["木", "き"]]}, {"w": "太陽", "p": [["太", "たい"], ["陽", "よう"]]}, {"w": "教室", "p": [["教", "きょう"], ["室", "しつ"]]}, {"w": "自分", "p": [["自", "じ"], ["分", "ぶん"]]}, {"w": "半分", "p": [["半", "はん"], ["分", "ぶん"]]}, {"w": "説明", "p": [["説", "せつ"], ["明", "めい"]]}, {"w": "浅い", "p": [["浅", "あさ"], "い"]}, {"w": "選ぶ", "p": [["選", "えら"], "ぶ"]}, {"w": "右側", "p": [["右", "みぎ"], ["側", "がわ"]]}, {"w": "練習", "p": [["練", "れん"], ["習", "しゅう"]]}, {"w": "祖母", "p": [["祖", "そ"], ["母", "ぼ"]]}, {"w": "手紙", "p": [["手", "て"], ["紙", "がみ"]]}, {"w": "会社", "p": [["会", "かい"], ["社", "しゃ"]]}, {"w": "働く", "p": [["働", "はたら"], "く"]}, {"w": "熱い", "p": [["熱", "あつ"], "い"]}, {"w": "必ず", "p": [["必", "かなら"], "ず"]}, {"w": "忘れ物", "p": [["忘", "わす"], "れ", ["物", "もの"]]}, {"w": "変わる", "p": [["変", "か"], "わる"]}, {"w": "包む", "p": [["包", "つつ"], "む"]}, {"w": "遠く", "p": [["遠", "とお"], "く"]}, {"w": "満たす", "p": [["満", "み"], "たす"]}, {"w": "無い", "p": [["無", "な"], "い"]}, {"w": "朝日", "p": [["朝", "あさ"], ["日", "ひ"]]}, {"w": "浴びる", "p": [["浴", "あ"], "びる"]}, {"w": "良い", "p": [["良", "よ"], "い"]}, {"w": "冷たい", "p": [["冷", "つめ"], "たい"]}, {"w": "連ねて", "p": [["連", "つら"], "ねて"]}, {"w": "記録", "p": [["記", "き"], ["録", "ろく"]]}, {"w": "残す", "p": [["残", "のこ"], "す"]}, {"w": "荷物", "p": [["荷", "に"], ["物", "もつ"]]}, {"w": "世界", "p": [["世", "せ"], ["界", "かい"]]}, {"w": "写真", "p": [["写", "しゃ"], ["真", "しん"]]}, {"w": "漢字", "p": [["漢", "かん"], ["字", "じ"]]}, {"w": "読み", "p": [["読", "よ"], "み"]}].sort((a, b) => b.w.length - a.w.length);
+
+/* =========================================================
+   状態
+   ========================================================= */
+const STORE_KEYS = {
+  wrong: "wrongKanjiCounts",
+  custom: "customKanjiQuestions",
+  bestStreak: "kanjiBestStreak",
+  prefs: "kanjiPrefs"
+};
+
+let customQuestions = JSON.parse(localStorage.getItem(STORE_KEYS.custom) || "[]");
+let wrongCounts = JSON.parse(localStorage.getItem(STORE_KEYS.wrong) || "{}");
+let bestStreak = Number(localStorage.getItem(STORE_KEYS.bestStreak) || 0);
+let prefs = JSON.parse(localStorage.getItem(STORE_KEYS.prefs) || "{}");
+
+let history = [];
+let current = null;
+let total = 0;
+let correct = 0;
+let questionNumber = 0;
+let streak = 0;
+
+let recognition = null;
+let listening = false;
+let continuousMode = false;       // 連続音声モード（ボタン不要で繰り返し）
+let shouldKeepListening = false;  // 内部フラグ：onendで自動再開するか
+let restartTimer = null;
+
+// Android Chrome は連続再開を急ぎすぎると失敗しやすいため、Androidだけ長めに待つ
+const IS_ANDROID = /Android/i.test(navigator.userAgent || "");
+const RESTART_DELAY_MS = IS_ANDROID ? 900 : 250;
+
+let wakeLock = null;
+
+/* キャッシュ */
+let cachedAllQuestions = null;
+let cachedPool = null;
+let cachedPoolKey = "";
+let wordRubyByFirstChar = null;   // 最初の文字 → 候補配列（高速検索用）
+
+const $ = (id) => document.getElementById(id);
+
+/* =========================================================
+   ユーティリティ
+   ========================================================= */
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+}
+
+function isHanChar(ch) {
+  return /[一-龯々〆ヵヶ]/.test(ch);
+}
+
+/** カタカナ→ひらがな、句読点除去、語尾「です/だよ/だ」除去、長音吸収 */
+function normalize(s) {
+  if (!s) return "";
+  let t = String(s).trim()
+    .replace(/[、。．\.，,\s　「」『』（）()？！!?\-]/g, "")
+    .replace(/です$/g, "")
+    .replace(/だよ$/g, "")
+    .replace(/だ$/g, "");
+  // カタカナ→ひらがな
+  t = t.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+  // 長音記号は削除
+  t = t.replace(/[ーｰ]/g, "");
+  // 拗音＋う を吸収：きょう→きょ、ぎゅう→ぎゅ、しゃう→しゃ
+  t = t.replace(/([ゃゅょ])う/g, "$1");
+  // 母音重複を1つに（ああ→あ など、認識揺れの吸収）
+  t = t.replace(/([あいうえお])\1/g, "$1");
+  return t;
+}
+
+function acceptedAnswers(q) {
+  // 各正解を normalize したもの。okurigana 違いも吸収（例: 「ひと」「ひとつ」）
+  const set = new Set();
+  for (const a of q.a) {
+    const base = normalize(a);
+    if (base) set.add(base);
+  }
+  return Array.from(set);
+}
+
+/* =========================================================
+   問題プール（メモ化）
+   ========================================================= */
+function allQuestions() {
+  if (!cachedAllQuestions) {
+    cachedAllQuestions = BASE_QUESTIONS.concat(customQuestions).map((q, idx) => ({
+      ...q,
+      id: `${q.g}-${q.k}-${q.a[0] || q.a}-${idx}`
+    }));
+  }
+  return cachedAllQuestions;
+}
+
+function invalidateCaches() {
+  cachedAllQuestions = null;
+  cachedPool = null;
+  cachedPoolKey = "";
+}
+
+function currentPool() {
+  const maxGrade = Number($("gradeSelect").value);
+  const mode = $("modeSelect").value;
+  // 苦手数によってもプールは変わるので、key に件数も含める
+  const wrongFingerprint = Object.values(wrongCounts).reduce((a, b) => a + b, 0);
+  const key = `${maxGrade}|${mode}|${wrongFingerprint}|${customQuestions.length}`;
+  if (cachedPool && cachedPoolKey === key) return cachedPool;
+
+  let pool = allQuestions().filter(q => q.g <= maxGrade);
+  if (mode === "onlyWrong") {
+    const filtered = pool.filter(q => (wrongCounts[q.k] || 0) > 0);
+    pool = filtered.length > 0 ? filtered : pool;
+  } else if (mode === "weak") {
+    const weighted = [];
+    for (const q of pool) {
+      weighted.push(q);
+      const wc = Math.min(wrongCounts[q.k] || 0, 5);
+      for (let i = 0; i < wc; i++) weighted.push(q);
+    }
+    pool = weighted;
+  }
+  cachedPool = pool;
+  cachedPoolKey = key;
+  return pool;
+}
+
+/* =========================================================
+   文例レンダリング（ふりがな付き）
+   ========================================================= */
+function buildWordRubyIndex() {
+  if (wordRubyByFirstChar) return;
+  wordRubyByFirstChar = new Map();
+  // 元の WORD_RUBY は長い順にソートされている前提
+  for (const item of WORD_RUBY) {
+    const ch = item.w[0];
+    if (!wordRubyByFirstChar.has(ch)) wordRubyByFirstChar.set(ch, []);
+    wordRubyByFirstChar.get(ch).push(item);
+  }
+}
+
+function rubyOrMark(surface, reading, targetKanji) {
+  let out = "";
+  for (const ch of surface) {
+    if (ch === targetKanji) {
+      out += `<mark>${escapeHTML(ch)}</mark>`;
+    } else if (isHanChar(ch) && reading && surface.length === 1) {
+      out += `<ruby>${escapeHTML(ch)}<rt>${escapeHTML(reading)}</rt></ruby>`;
+    } else if (isHanChar(ch) && CHAR_RUBY[ch]) {
+      out += `<ruby>${escapeHTML(ch)}<rt>${escapeHTML(CHAR_RUBY[ch])}</rt></ruby>`;
+    } else {
+      out += escapeHTML(ch);
+    }
+  }
+  return out;
+}
+
+function renderWordRuby(item, targetKanji) {
+  return item.p.map(part => {
+    if (Array.isArray(part)) return rubyOrMark(part[0], part[1], targetKanji);
+    return escapeHTML(part);
+  }).join("");
+}
+
+function maskSentence(q) {
+  buildWordRubyIndex();
+  const sentence = q.s || "";
+  const targetKanji = q.k;
+  let html = "";
+  let i = 0;
+
+  while (i < sentence.length) {
+    const candidates = wordRubyByFirstChar.get(sentence[i]);
+    let matched = null;
+    if (candidates) {
+      for (const item of candidates) {  // 長い順なので先頭一致で最長を取る
+        if (sentence.startsWith(item.w, i)) { matched = item; break; }
+      }
+    }
+    if (matched) {
+      html += renderWordRuby(matched, targetKanji);
+      i += matched.w.length;
+      continue;
+    }
+
+    const ch = sentence[i];
+    if (ch === targetKanji) {
+      html += `<mark>${escapeHTML(ch)}</mark>`;
+    } else if (isHanChar(ch) && CHAR_RUBY[ch]) {
+      html += `<ruby>${escapeHTML(ch)}<rt>${escapeHTML(CHAR_RUBY[ch])}</rt></ruby>`;
+    } else {
+      html += escapeHTML(ch);
+    }
+    i++;
+  }
+  return html;
+}
+
+/* =========================================================
+   出題
+   ========================================================= */
+function pickQuestion() {
+  const pool = currentPool();
+  if (pool.length === 0) return;
+  current = pool[Math.floor(Math.random() * pool.length)];
+  questionNumber++;
+
+  const k = $("kanji");
+  k.classList.remove("flash-correct", "flash-wrong");
+  k.textContent = current.k;
+  $("sentence").innerHTML = maskSentence(current);
+  $("gradePill").textContent = `小${current.g}`;
+  $("progressPill").textContent = `${questionNumber}問目`;
+  $("hint").textContent = current.h || "文の意味を考えましょう。";
+  $("hintLine").style.display = $("showHint").value === "yes" ? "block" : "none";
+  $("typedAnswer").value = "";
+  $("heard").innerHTML = "認識結果：まだありません。";
+  $("result").className = "";
+  $("result").textContent = continuousMode
+    ? "声で答えてください。連続モードはオン中です。"
+    : "「音声で答える」を押して、読み方を言ってください。";
+  updateStats();
+}
+
+/* =========================================================
+   音声認識のテキストを賢く解釈
+   ========================================================= */
+function checkVoiceMatch(transcripts, q) {
+  const accepted = acceptedAnswers(q);
+  const targetKanji = q.k;
+  const primaryReading = q.a[0];
+
+  for (const raw of transcripts) {
+    if (!raw) continue;
+    const text = String(raw).trim();
+    const norm = normalize(text);
+
+    // 1. 直接一致
+    if (accepted.includes(norm)) return { hit: true, used: text };
+
+    // 2. 認識結果が漢字そのもの（音声認識が漢字で返すケース）
+    if (text === targetKanji || norm === normalize(targetKanji)) {
+      return { hit: true, used: primaryReading };
+    }
+
+    // 3. 漢字を含むテキスト：漢字を読みに置換して比較
+    if (text.includes(targetKanji)) {
+      const sub = normalize(text.replace(new RegExp(targetKanji, "g"), primaryReading));
+      if (accepted.includes(sub)) return { hit: true, used: text };
+      // 長く言ったときも頭が一致すればOK（例: 「ひとつ」→ 「ひと」を含む）
+      for (const a of accepted) {
+        if (sub.startsWith(a) || a.startsWith(sub)) return { hit: true, used: text };
+      }
+    }
+
+    // 4. 認識テキストに正解の読みが含まれる（短答に対し長く言ったケース）
+    for (const a of accepted) {
+      if (a && norm.includes(a)) return { hit: true, used: text };
+    }
+  }
+  return { hit: false, used: transcripts[0] || "" };
+}
+
+/* =========================================================
+   判定
+   ========================================================= */
+function judge(rawOrResult) {
+  if (!current) return;
+
+  // 引数が音声判定結果オブジェクトでも、生の文字列でも対応
+  let ok, displayed;
+  if (rawOrResult && typeof rawOrResult === "object" && "hit" in rawOrResult) {
+    ok = rawOrResult.hit;
+    displayed = rawOrResult.used;
+  } else {
+    const userNorm = normalize(rawOrResult);
+    ok = acceptedAnswers(current).includes(userNorm);
+    displayed = rawOrResult || "";
+  }
+
+  total++;
+  if (ok) {
+    correct++;
+    streak++;
+    if (streak > bestStreak) {
+      bestStreak = streak;
+      localStorage.setItem(STORE_KEYS.bestStreak, String(bestStreak));
+    }
+    wrongCounts[current.k] = Math.max(0, (wrongCounts[current.k] || 0) - 1);
+    $("kanji").classList.add("flash-correct");
+    $("result").className = "correct";
+    $("result").textContent = `せいかい！「${current.k}」の読みは「${current.a[0]}」です。`;
+    playCorrect();
+    celebrateStreak();
+  } else {
+    streak = 0;
+    wrongCounts[current.k] = (wrongCounts[current.k] || 0) + 1;
+    $("kanji").classList.add("flash-wrong");
+    $("result").className = "wrong";
+    $("result").textContent = `おしい！正解は「${current.a[0]}」です。もう一度声に出してみよう。`;
+    $("hintLine").style.display = "block";
+    playWrong();
+  }
+
+  localStorage.setItem(STORE_KEYS.wrong, JSON.stringify(wrongCounts));
+  history.unshift({
+    ok,
+    kanji: current.k,
+    answer: current.a[0],
+    user: displayed || "",
+    sentence: current.s
+  });
+  history = history.slice(0, 80);
+  updateStats();
+  renderHistory();
+  renderWeakTable();
+
+  if (ok && $("autoNext").value === "auto") {
+    setTimeout(pickQuestion, 1100);
+  }
+}
+
+/* =========================================================
+   音声フィードバック（Web Audio）
+   ========================================================= */
+let audioCtx = null;
+function getAudioCtx() {
+  if (audioCtx) return audioCtx;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  audioCtx = new Ctx();
+  return audioCtx;
+}
+function playTone(freq, duration, type, volume) {
+  if (!$("soundToggle").checked) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type || "sine";
+  osc.frequency.value = freq;
+  gain.gain.value = volume || 0.08;
+  osc.connect(gain).connect(ctx.destination);
+  const now = ctx.currentTime;
+  osc.start(now);
+  gain.gain.setValueAtTime(volume || 0.08, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  osc.stop(now + duration);
+}
+function playCorrect() {
+  playTone(880, 0.13, "sine", 0.1);
+  setTimeout(() => playTone(1320, 0.18, "sine", 0.1), 110);
+}
+function playWrong() {
+  playTone(220, 0.28, "square", 0.06);
+}
+
+/* =========================================================
+   連続正解のお祝い
+   ========================================================= */
+function celebrateStreak() {
+  const milestones = { 3: "3問れんぞく！", 5: "5問れんぞく！すごい！", 10: "10問れんぞく！てんさい！" };
+  if (milestones[streak]) showToast(milestones[streak]);
+  const pill = $("streakPill");
+  pill.textContent = `連続 ${streak}`;
+  if (streak >= 3) {
+    pill.classList.add("hot");
+    setTimeout(() => pill.classList.remove("hot"), 400);
+  }
+}
+function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 1600);
+}
+
+/* =========================================================
+   環境診断
+   ========================================================= */
+function diagnoseEnvironment() {
+  const issues = [];
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const isFile = location.protocol === "file:";
+  const isSecure = window.isSecureContext;
+  const ua = navigator.userAgent || "";
+  const isMac = /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua);
+  const isWin = /Windows/i.test(ua);
+
+  if (/Android/i.test(ua)) {
+    issues.push({
+      level: "warn",
+      title: "Androidで連続音声を使う場合",
+      bodyHTML:
+        "<p><b>Chrome最新版</b>で、<b>HTTPS</b> または <code>http://localhost</code> から開いてください。"
+        + "ファイルを直接開く <code>file://</code> ではマイクが使えません。</p>"
+        + "<p>連続モード中は、画面を消さず、効果音が認識に入り込む場合は「効果音」をOFFにしてください。</p>"
+    });
+  }
+
+  if (isFile) {
+    issues.push({
+      level: "error",
+      title: "音声を使うには「ローカルサーバー」で開いてください",
+      bodyHTML:
+        '<p>このページは <code>file://</code> で開かれています。Chrome / Edge ではファイルを直接ダブルクリックで開いた場合、' +
+        '<b>マイクが仕組み上ブロックされ</b>、許可ダイアログも出ません（だから鍵マークが見当たらないのです）。</p>' +
+        '<p><b>解決方法（どれか1つで OK）：</b></p>' +
+        '<details open><summary><b>方法1：Python で開く（おすすめ）</b></summary>' +
+        (isWin
+          ? '<ol><li>HTMLファイルが入っているフォルダを開く</li>' +
+            '<li>アドレスバーに <code>cmd</code> と入力して Enter（コマンドプロンプトが開きます）</li>' +
+            '<li>下のコマンドを貼り付けて Enter：<pre>python -m http.server 8000</pre></li>' +
+            '<li>ブラウザで <code>http://localhost:8000/' + escapeHTML(location.pathname.split("/").pop() || "") + '</code> を開く</li></ol>'
+          : isMac
+          ? '<ol><li>「ターミナル.app」を開く（Spotlight検索で「ターミナル」）</li>' +
+            '<li>HTMLファイルがあるフォルダへ移動：<pre>cd ~/Downloads</pre>（ファイルが Downloads にある場合）</li>' +
+            '<li>下のコマンドを貼り付けて Enter：<pre>python3 -m http.server 8000</pre></li>' +
+            '<li>ブラウザで <code>http://localhost:8000/' + escapeHTML(location.pathname.split("/").pop() || "") + '</code> を開く</li></ol>'
+          : '<ol><li>HTMLファイルのあるフォルダで端末を開く</li>' +
+            '<li><pre>python3 -m http.server 8000</pre></li>' +
+            '<li>ブラウザで <code>http://localhost:8000/</code> を開く</li></ol>') +
+        '</details>' +
+        '<details><summary><b>方法2：VS Code の Live Server 拡張</b></summary>' +
+        '<p>VS Code をお使いなら、拡張機能「Live Server」をインストール → HTML を開いて右下「Go Live」をクリック。自動でブラウザが開いて音声認識が使えます。</p></details>' +
+        '<details><summary><b>方法3：オンラインで公開</b></summary>' +
+        '<p>GitHub Pages、Netlify、Vercel 等にアップロードすると HTTPS で開けます。' +
+        '個人用なら GitHub Pages が無料で簡単です。</p></details>' +
+        '<p class="small">※ いまのままでも、画面の入力欄にひらがなを打って Enter を押せば判定はできます。</p>'
+    });
+  }
+  if (!SR) {
+    issues.push({
+      level: "error",
+      title: "このブラウザは音声認識に対応していません",
+      bodyHTML: "<p>Chrome または Edge（最新版）で開いてください。Safari／Firefox では音声入力は使えませんが、入力欄での判定は使えます。</p>"
+    });
+  }
+  if (!isFile && !isSecure) {
+    issues.push({
+      level: "warn",
+      title: "安全でない接続です",
+      bodyHTML: "<p>HTTPS または <code>http://localhost</code> からアクセスしてください。マイクが許可されない場合があります。</p>"
+    });
+  }
+  if (!isFile && (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)) {
+    issues.push({
+      level: "warn",
+      title: "マイクのAPIが見つかりません",
+      bodyHTML: "<p>このブラウザでマイクが使えません。最新の Chrome / Edge をお試しください。</p>"
+    });
+  }
+  return issues;
+}
+
+function renderEnvNotice() {
+  const issues = diagnoseEnvironment();
+  const el = $("envNotice");
+  if (!issues.length) {
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = issues.map(i =>
+    `<div class="notice ${i.level === "error" ? "error" : ""}">
+       <strong>${escapeHTML(i.title)}</strong>
+       <div>${i.bodyHTML}</div>
+     </div>`
+  ).join("");
+}
+
+/* =========================================================
+   マイク許可（明示取得）
+   ========================================================= */
+let micPermissionGranted = false;
+async function ensureMicPermission(showError) {
+  if (micPermissionGranted) return true;
+  // プロトコルを最優先で判定（鍵マーク案内の前に file:// を検知）
+  if (location.protocol === "file:") {
+    if (showError) setMicState("error", "ローカルファイル（file://）で開いているため、マイクは使えません。下の警告にあるとおり、ローカルサーバーで開いてください。");
+    return false;
+  }
+  if (!window.isSecureContext) {
+    if (showError) setMicState("error", "安全な接続（HTTPS または http://localhost）でアクセスしないと、マイクは使えません。");
+    return false;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (showError) setMicState("error", "このブラウザでマイクのAPIが使えません。最新の Chrome / Edge でお試しください。");
+    return false;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach(t => t.stop());
+    micPermissionGranted = true;
+    setMicState("ready", "マイクの準備ができました。話してください。");
+    return true;
+  } catch (e) {
+    micPermissionGranted = false;
+    let msg;
+    if (e.name === "NotAllowedError") {
+      // 「拒否」されている場合の案内（プラットフォームを問わず汎用）
+      msg = "マイクの使用が拒否されています。Chrome / Edge では【設定】→【プライバシーとセキュリティ】→【サイトの設定】→【マイク】から、このサイトを「許可」に変更し、ページを再読み込みしてください。";
+    } else if (e.name === "NotFoundError" || e.name === "DevicesNotFoundError") {
+      msg = "マイクが見つかりません。マイクが接続されているか確認してください。";
+    } else if (e.name === "NotReadableError" || e.name === "TrackStartError") {
+      msg = "マイクが他のアプリで使われています。Zoom や Teams 等を閉じてから再度試してください。";
+    } else if (e.name === "OverconstrainedError") {
+      msg = "マイクの設定が合いません。別のマイクを試してください。";
+    } else {
+      msg = `マイクの許可が取れませんでした（${e.name}：${e.message}）。`;
+    }
+    if (showError) setMicState("error", msg);
+    return false;
+  }
+}
+
+/* =========================================================
+   マイク状態の見える化
+   ========================================================= */
+function setMicState(kind, text) {
+  const el = $("micState");
+  el.classList.remove("ready", "listening", "error");
+  if (kind) el.classList.add(kind);
+  $("micStateText").textContent = text;
+}
+
+/* =========================================================
+   マイクテスト（3秒間録音→結果を表示）
+   ========================================================= */
+async function testMic() {
+  setMicState("", "マイクをテスト中…");
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    setMicState("error", "このブラウザは音声認識に対応していません。Chrome / Edge をお試しください。");
+    return;
+  }
+  // 連続モードの認識を一度止める
+  const wasContinuous = continuousMode;
+  if (wasContinuous) { stopListening(); }
+  // 許可チェック
+  const ok = await ensureMicPermission(true);
+  if (!ok) return;
+
+  setMicState("listening", "テスト中… 何か話してください（3秒）");
+  const tester = new SR();
+  tester.lang = "ja-JP";
+  tester.interimResults = true;
+  tester.continuous = false;
+  tester.maxAlternatives = 3;
+
+  let interimText = "";
+  let finalText = "";
+  let errorName = "";
+
+  tester.onresult = (ev) => {
+    interimText = "";
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const r = ev.results[i];
+      if (r.isFinal) finalText += r[0].transcript;
+      else interimText += r[0].transcript;
+    }
+    setMicState("listening", `テスト中… 認識：「${finalText || interimText}」`);
+  };
+  tester.onerror = (ev) => { errorName = ev.error; };
+  tester.onend = () => {
+    if (errorName) {
+      const map = {
+        "no-speech": "声が聞こえませんでした。マイクの音量や向きを確認して、もう一度お試しください。",
+        "not-allowed": "マイクの使用が許可されていません。",
+        "service-not-allowed": "音声認識サービスが使えません（HTTPS／localhost が必要かもしれません）。",
+        "audio-capture": "マイクからの音が取れませんでした。",
+        "network": "ネットワークエラーです。インターネット接続を確認してください。",
+        "aborted": "音声認識が中断されました。"
+      };
+      setMicState("error", `テスト失敗：${map[errorName] || errorName}`);
+    } else if (finalText) {
+      setMicState("ready", `テスト成功！認識結果：「${finalText}」`);
+    } else {
+      setMicState("error", "声が認識されませんでした。マイクの音量や、ブラウザの権限を確認してください。");
+    }
+    // 連続モードを使っていた場合は再開
+    if (wasContinuous) startListening();
+  };
+
+  try {
+    tester.start();
+  } catch (e) {
+    setMicState("error", `音声認識を開始できませんでした：${e.message}`);
+  }
+  // 3秒で停止
+  setTimeout(() => {
+    try { tester.stop(); } catch (_) {}
+  }, 3000);
+}
+
+/* =========================================================
+   音声認識
+   ========================================================= */
+function initSpeech() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    $("micBtn").disabled = true;
+    $("continuousToggle").disabled = true;
+    setMicState("error", "このブラウザは音声認識に対応していません。Chrome / Edge をお試しください。");
+    return;
+  }
+  recognition = new SR();
+  recognition.lang = "ja-JP";
+  recognition.interimResults = true;
+  recognition.continuous = false;     // 互換性重視。onendで自前再開
+  recognition.maxAlternatives = 5;
+
+  recognition.onstart = () => {
+    listening = true;
+    updateMicUI();
+    setMicState("listening", continuousMode ? "聞いています…（連続モード中）" : "聞いています…");
+    if (!continuousMode) {
+      $("result").className = "";
+      $("result").textContent = "読み方を声で答えてください。";
+    }
+  };
+
+  recognition.onend = () => {
+    listening = false;
+    updateMicUI();
+    if (continuousMode && shouldKeepListening) {
+      // 連続モードで継続中なら自動再開
+      setMicState("ready", "次の答えを待っています…");
+      clearTimeout(restartTimer);
+      restartTimer = setTimeout(() => {
+        if (continuousMode && shouldKeepListening && !listening) {
+          try { recognition.start(); } catch (e) { /* already started */ }
+        }
+      }, RESTART_DELAY_MS);
+    } else {
+      setMicState("ready", "マイクは待機中です。");
+    }
+  };
+
+  recognition.onerror = (e) => {
+    const map = {
+      "not-allowed":         "マイクの使用が拒否されています。アドレスバー左の鍵マークから許可してください。",
+      "service-not-allowed": "音声認識サービスが使えません。HTTPS または localhost で開く必要があります。",
+      "audio-capture":       "マイクが見つかりません。接続を確認してください。",
+      "network":             "ネットワークエラーです。接続を確認してください。",
+      "no-speech":           "声が聞こえませんでした。",
+      "aborted":             "音声認識が中断されました。"
+    };
+    const msg = map[e.error] || `認識エラー：${e.error}`;
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      // 致命的エラーは連続モード解除
+      shouldKeepListening = false;
+      continuousMode = false;
+      $("continuousToggle").checked = false;
+      setMicState("error", msg);
+    } else if (e.error === "no-speech") {
+      // 連続モードでは普通に発生するため、停止扱いにしない
+      if (continuousMode) {
+        setMicState("ready", "待機中です。次の問題を見てから、少し大きめに読んでください。");
+      } else {
+        setMicState("ready", "声が聞こえませんでした。もう一度押してください。");
+      }
+    } else {
+      setMicState("error", msg);
+    }
+    $("heard").textContent = `状態：${msg}`;
+  };
+
+  recognition.onresult = (event) => {
+    let interim = "";
+    let finalTranscripts = [];
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const res = event.results[i];
+      if (res.isFinal) {
+        for (let j = 0; j < res.length; j++) finalTranscripts.push(res[j].transcript);
+      } else {
+        interim += res[0].transcript;
+      }
+    }
+    if (interim && !finalTranscripts.length) {
+      $("heard").innerHTML = `認識中：<span class="interim">${escapeHTML(interim)}</span>`;
+      return;
+    }
+    if (finalTranscripts.length === 0) return;
+    $("heard").innerHTML = `認識結果：<span class="final">${escapeHTML(finalTranscripts.slice(0, 3).join(" / "))}</span>`;
+    const result = checkVoiceMatch(finalTranscripts, current);
+    judge(result);
+  };
+
+  setMicState("", "マイクの準備ができていません。「マイクをテストする」または「音声で答える」を押してください。");
+}
+
+function updateMicUI() {
+  const btn = $("micBtn");
+  if (!btn) return;
+  if (listening) {
+    btn.classList.add("listening");
+    btn.textContent = continuousMode ? "🎙 聞いています…（停止する）" : "🎙 聞いています…";
+  } else if (continuousMode) {
+    btn.classList.remove("listening");
+    btn.classList.add("cont-active");
+    btn.textContent = "🎙 連続モード（停止する）";
+  } else {
+    btn.classList.remove("listening", "cont-active");
+    btn.textContent = "🎙 音声で答える";
+  }
+}
+
+async function startListening() {
+  if (!recognition) return;
+  // 初回のみマイク許可を取得
+  const ok = await ensureMicPermission(true);
+  if (!ok) {
+    shouldKeepListening = false;
+    continuousMode = false;
+    $("continuousToggle").checked = false;
+    return;
+  }
+  shouldKeepListening = true;
+  if (continuousMode) requestScreenWakeLock();
+  if (!listening) {
+    try {
+      recognition.start();
+    } catch (e) {
+      // start() は既に開始中などで例外を出す
+      if (!String(e.message || "").includes("already")) {
+        setMicState("error", `音声認識を開始できませんでした：${e.message}`);
+      }
+    }
+  }
+}
+
+function stopListening() {
+  shouldKeepListening = false;
+  clearTimeout(restartTimer);
+  releaseScreenWakeLock();
+  if (recognition && listening) {
+    try { recognition.stop(); } catch (_) {}
+  }
+}
+
+
+/* =========================================================
+   Android連続運用：画面スリープ対策
+   ========================================================= */
+async function requestScreenWakeLock() {
+  if (!("wakeLock" in navigator)) return;
+  if (!continuousMode || wakeLock) return;
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", () => { wakeLock = null; });
+  } catch (_) {
+    // Wake Lock 非対応・拒否でも学習自体は続けられるため、エラー表示はしない
+  }
+}
+
+async function releaseScreenWakeLock() {
+  if (!wakeLock) return;
+  try { await wakeLock.release(); } catch (_) {}
+  wakeLock = null;
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    if (continuousMode && shouldKeepListening) {
+      requestScreenWakeLock();
+      // Androidでは画面復帰時に音声認識が止まっていることがあるため再開を試みる
+      setTimeout(() => { if (!listening) startListening(); }, RESTART_DELAY_MS);
+    }
+  } else {
+    releaseScreenWakeLock();
+  }
+});
+
+/* =========================================================
+   TTS（ヒント読み上げ）
+   ========================================================= */
+function speakHint() {
+  if (!current) return;
+  if (!("speechSynthesis" in window)) {
+    showToast("読み上げ機能が使えません");
+    return;
+  }
+  // 認識中なら一時停止（マイクと干渉しないように）
+  const wasListening = listening;
+  if (wasListening) stopListening();
+
+  const text = current.h || "ヒントはありません。";
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.lang = "ja-JP";
+  utt.rate = 0.95;
+  utt.pitch = 1.0;
+  utt.onend = () => {
+    if (wasListening || continuousMode) startListening();
+  };
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utt);
+}
+
+/* =========================================================
+   表示更新
+   ========================================================= */
+function updateStats() {
+  $("totalStat").textContent = total;
+  $("correctStat").textContent = correct;
+  $("rateStat").textContent = total ? `${Math.round(correct / total * 100)}%` : "0%";
+  $("bestStreakStat").textContent = bestStreak;
+  $("streakPill").textContent = `連続 ${streak}`;
+  const weakNum = Object.values(wrongCounts).filter(n => n > 0).length;
+  $("weakPill").textContent = `苦手 ${weakNum}問`;
+}
+
+function renderWeakTable() {
+  const qs = allQuestions();
+  const rows = Object.entries(wrongCounts)
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => {
+      const q = qs.find(x => x.k === k);
+      if (!q) return "";
+      return `<tr><td style="font-size:22px;font-weight:800;">${escapeHTML(q.k)}</td><td>${escapeHTML(q.a[0])}</td><td>${escapeHTML(q.s)}</td><td>${n}</td></tr>`;
+    }).join("");
+  $("weakTable").innerHTML = rows || `<tr><td colspan="4" class="small">まだありません。</td></tr>`;
+}
+
+function renderHistory() {
+  $("historyTable").innerHTML = history.map(h =>
+    `<tr><td>${h.ok ? "○" : "×"}</td><td>${escapeHTML(h.kanji)}<br><span class="small">${escapeHTML(h.sentence)}</span></td><td>${escapeHTML(h.answer)}</td><td>${escapeHTML(h.user)}</td></tr>`
+  ).join("") || `<tr><td colspan="4" class="small">まだありません。</td></tr>`;
+}
+
+/* =========================================================
+   CSV取り込み・書き出し
+   ========================================================= */
+function addCsv() {
+  const text = $("csvInput").value.trim();
+  if (!text) return;
+  const newQs = [];
+  for (const line of text.split(/\r?\n/)) {
+    const parts = line.split(",").map(x => x.trim());
+    if (parts.length < 5) continue;
+    const [g, k, a, s, h] = parts;
+    const grade = Number(g);
+    if (!grade || grade < 1 || grade > 4 || !k || !a || !s) continue;
+    newQs.push({ g: grade, k, a: [a], s, h });
+  }
+  if (newQs.length === 0) {
+    alert("追加できる行がありませんでした。書式を確認してください。");
+    return;
+  }
+  customQuestions = customQuestions.concat(newQs);
+  localStorage.setItem(STORE_KEYS.custom, JSON.stringify(customQuestions));
+  invalidateCaches();
+  $("csvInput").value = "";
+  alert(`${newQs.length}問を追加しました。`);
+  pickQuestion();
+}
+
+function downloadCsv() {
+  const rows = allQuestions().map(q => [q.g, q.k, q.a[0], q.s, q.h || ""].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+  const csv = "学年,漢字,正解,文例,ヒント\n" + rows.join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "kanji_voice_questions.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/* =========================================================
+   設定の保存・復元
+   ========================================================= */
+function savePrefs() {
+  prefs = {
+    grade: $("gradeSelect").value,
+    mode: $("modeSelect").value,
+    autoNext: $("autoNext").value,
+    showHint: $("showHint").value,
+    continuous: $("continuousToggle").checked,
+    sound: $("soundToggle").checked
+  };
+  localStorage.setItem(STORE_KEYS.prefs, JSON.stringify(prefs));
+}
+function restorePrefs() {
+  if (!prefs || typeof prefs !== "object") return;
+  if (prefs.grade) $("gradeSelect").value = prefs.grade;
+  if (prefs.mode) $("modeSelect").value = prefs.mode;
+  if (prefs.autoNext) $("autoNext").value = prefs.autoNext;
+  if (prefs.showHint) $("showHint").value = prefs.showHint;
+  if (typeof prefs.continuous === "boolean") $("continuousToggle").checked = prefs.continuous;
+  if (typeof prefs.sound === "boolean") $("soundToggle").checked = prefs.sound;
+}
+
+/* =========================================================
+   イベントハンドラ
+   ========================================================= */
+$("micBtn").addEventListener("click", () => {
+  if (!recognition) return;
+  // AudioContext 解放（モバイルで初回タップが必要）
+  getAudioCtx();
+  if (continuousMode) {
+    // 連続モードのトグル：再生/停止
+    if (shouldKeepListening) stopListening();
+    else startListening();
+  } else {
+    // ワンショット
+    if (listening) stopListening();
+    else startListening();
+  }
+});
+
+$("continuousToggle").addEventListener("change", (e) => {
+  continuousMode = e.target.checked;
+  if (continuousMode) {
+    getAudioCtx();
+    if (IS_ANDROID) {
+      showToast("Android連続モード：1秒待ってから話すと安定します");
+    }
+    startListening();
+  } else {
+    stopListening();
+  }
+  updateMicUI();
+  savePrefs();
+});
+
+$("soundToggle").addEventListener("change", () => {
+  getAudioCtx();
+  savePrefs();
+});
+
+$("checkBtn").addEventListener("click", () => judge($("typedAnswer").value));
+$("typedAnswer").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    judge($("typedAnswer").value);
+  }
+});
+
+$("nextBtn").addEventListener("click", () => {
+  pickQuestion();
+});
+
+$("skipBtn").addEventListener("click", () => {
+  // スキップは×としてカウントせず、次へ
+  pickQuestion();
+});
+
+$("hintBtn").addEventListener("click", () => {
+  $("hintLine").style.display = "block";
+});
+
+$("speakHintBtn").addEventListener("click", speakHint);
+$("testMicBtn").addEventListener("click", testMic);
+
+$("resetBtn").addEventListener("click", () => {
+  if (!confirm("成績と苦手リストをリセットしますか？")) return;
+  wrongCounts = {};
+  history = [];
+  total = 0; correct = 0; streak = 0; questionNumber = 0;
+  bestStreak = 0;
+  localStorage.removeItem(STORE_KEYS.wrong);
+  localStorage.removeItem(STORE_KEYS.bestStreak);
+  invalidateCaches();
+  updateStats();
+  renderWeakTable();
+  renderHistory();
+  pickQuestion();
+});
+
+$("gradeSelect").addEventListener("change", () => { invalidateCaches(); pickQuestion(); savePrefs(); });
+$("modeSelect").addEventListener("change", () => { invalidateCaches(); pickQuestion(); savePrefs(); });
+$("autoNext").addEventListener("change", savePrefs);
+$("showHint").addEventListener("change", () => {
+  if (current) $("hintLine").style.display = $("showHint").value === "yes" ? "block" : "none";
+  savePrefs();
+});
+$("addCsvBtn").addEventListener("click", addCsv);
+$("downloadCsvBtn").addEventListener("click", downloadCsv);
+
+/* キーボードショートカット：スペースで音声開始/停止、Enterで次へ */
+document.addEventListener("keydown", (e) => {
+  if (e.target === $("typedAnswer") || e.target === $("csvInput")) return;
+  if (e.code === "Space") {
+    e.preventDefault();
+    $("micBtn").click();
+  } else if (e.key === "n" || e.key === "N") {
+    pickQuestion();
+  }
+});
+
+/* =========================================================
+   起動
+   ========================================================= */
+restorePrefs();
+renderEnvNotice();
+initSpeech();
+continuousMode = $("continuousToggle").checked;
+renderWeakTable();
+renderHistory();
+updateStats();
+pickQuestion();
+// 連続モードを保存値で起動：環境に問題があれば onerror が解除する
+if (continuousMode && recognition) {
+  setTimeout(startListening, IS_ANDROID ? 900 : 0);
+}
+</script>
+</body>
+</html>
